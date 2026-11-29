@@ -16,9 +16,6 @@ export async function verifyTurnstileToken(token, secretKey) {
     return false;
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), TURNSTILE_VERIFY_TIMEOUT_MS);
-  
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
@@ -29,7 +26,7 @@ export async function verifyTurnstileToken(token, secretKey) {
         secret: secretKey,
         response: token
       }),
-      signal: controller.signal
+      signal: AbortSignal.timeout(TURNSTILE_VERIFY_TIMEOUT_MS)
     });
     
     const data = await response.json();
@@ -37,8 +34,6 @@ export async function verifyTurnstileToken(token, secretKey) {
   } catch (e) {
     console.error('Turnstile verification error:', e);
     return false;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 

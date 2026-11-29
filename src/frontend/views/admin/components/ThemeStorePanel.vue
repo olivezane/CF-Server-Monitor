@@ -300,19 +300,13 @@ const normalizeThemeStore = (data) => {
 }
 
 const fetchThemeStoreFromRaw = async () => {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), THEME_STORE_FETCH_TIMEOUT_MS)
-  try {
-    const res = await fetch(THEME_STORE_URL, {
-      signal: controller.signal,
-      cache: 'no-cache'
-    })
-    if (!res.ok) throw new Error(`raw.githubusercontent.com ${res.status}`)
+  const res = await fetch(THEME_STORE_URL, {
+    signal: AbortSignal.timeout(THEME_STORE_FETCH_TIMEOUT_MS),
+    cache: 'no-cache'
+  })
+  if (!res.ok) throw new Error(`raw.githubusercontent.com ${res.status}`)
 
-    return normalizeThemeStore(await res.json())
-  } finally {
-    clearTimeout(timeout)
-  }
+  return normalizeThemeStore(await res.json())
 }
 
 const fetchThemeStore = async () => {
@@ -475,23 +469,17 @@ const fetchThemeCommitVersions = async (theme) => {
     apiUrl.searchParams.set('sha', source.branch)
     apiUrl.searchParams.set('per_page', String(COMMIT_LIMIT))
 
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), GITHUB_FETCH_TIMEOUT_MS)
-    try {
-      const res = await fetch(apiUrl.href, { signal: controller.signal })
-      if (!res.ok) return { versions: [], failed: true }
+    const res = await fetch(apiUrl.href, { signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS) })
+    if (!res.ok) return { versions: [], failed: true }
 
-      const commits = await res.json()
-      if (!Array.isArray(commits)) return { versions: [], failed: true }
+    const commits = await res.json()
+    if (!Array.isArray(commits)) return { versions: [], failed: true }
 
-      const versions = commits
-        .map(commit => buildCommitVersion(source.repoUrl, commit))
-        .filter(Boolean)
+    const versions = commits
+      .map(commit => buildCommitVersion(source.repoUrl, commit))
+      .filter(Boolean)
 
-      return { versions, failed: versions.length === 0 }
-    } finally {
-      clearTimeout(timeout)
-    }
+    return { versions, failed: versions.length === 0 }
   } catch (_) {
     return { versions: [], failed: true }
   }

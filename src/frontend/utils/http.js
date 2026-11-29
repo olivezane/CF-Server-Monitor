@@ -1,5 +1,5 @@
-import { getApiBases } from './config'
-import { STORAGE } from './constants'
+import { getApiBases } from './config.js'
+import { STORAGE } from './constants.js'
 
 const DEFAULT_ERROR_MESSAGES = {
   401: 'Unauthorized',
@@ -119,17 +119,11 @@ const handleResponse = async (res, options = {}) => {
   }
 }
 
-const doFetch = async (url, init, timeoutMs = null) => {
+const doFetch = (url, init, timeoutMs = null) => {
   if (!timeoutMs) {
     return fetch(url, init)
   }
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    return await fetch(url, { ...init, signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
+  return fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
 }
 
 const request = async (method, url, body, options = {}) => {
@@ -146,7 +140,7 @@ const request = async (method, url, body, options = {}) => {
     }, timeoutMs)
     return { ...(await handleResponse(res, { autoRedirect, baseUrl: base })), baseUrl: base }
   } catch (e) {
-    if (e.name === 'AbortError') {
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') {
       return { error: 'timeout', status: 0, baseUrl: base, timeout: true }
     }
     return { error: e.message || 'Network error', status: 0, baseUrl: base }
@@ -167,7 +161,7 @@ const fetchWithBase = async (baseUrl, url, options, method = 'GET', body = null)
     const result = await handleResponse(res, { autoRedirect, baseUrl })
     return { ...result, baseUrl }
   } catch (e) {
-    if (e.name === 'AbortError') {
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') {
       return { error: 'timeout', status: 0, baseUrl, timeout: true }
     }
     throw e

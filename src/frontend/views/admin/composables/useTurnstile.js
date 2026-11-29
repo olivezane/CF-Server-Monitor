@@ -30,7 +30,7 @@ export function useTurnstile() {
 
     if (typeof document === 'undefined') return
     const container = document.querySelector(containerSelector)
-    if (container) container.innerHTML = ''
+    if (container) container.replaceChildren()
   }
 
   const renderTurnstile = (containerSelector, siteKey, callbacks = {}) => {

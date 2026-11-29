@@ -343,15 +343,8 @@ async function fetchExchangeRates() {
   return null
 }
 
-async function fetchWithTimeout(url, timeoutMs = 5000) {
-  const controller = new AbortController()
-  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs)
-
-  try {
-    return await fetch(url, { signal: controller.signal })
-  } finally {
-    window.clearTimeout(timeoutId)
-  }
+function fetchWithTimeout(url, timeoutMs = 5000) {
+  return fetch(url, { signal: AbortSignal.timeout(timeoutMs) })
 }
 
 function sanitizeExchangeRates(rates) {
