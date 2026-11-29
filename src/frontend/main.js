@@ -29,36 +29,56 @@ const getTranslation = () => {
 
 const trans = () => getTranslation()
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-}[char]))
+// 启动态统一用 DOM API 构建:站点标题、i18n 文案等可配置文本一律走 textContent,
+// 不再拼进 innerHTML;清理容器用 replaceChildren(),不触发 HTML 解析。
+const createDiv = (className = '', style = '') => {
+  const el = document.createElement('div')
+  if (className) el.className = className
+  if (style) el.style.cssText = style
+  return el
+}
+
+const renderLoadingContent = (build) => {
+  const loading = document.getElementById('loading')
+  if (!loading) return null
+  const content = createDiv('loading-content')
+  build(content)
+  loading.replaceChildren(content)
+  return loading
+}
 
 const renderMikusStartupLoading = (siteTitle) => {
   const loading = document.getElementById('loading')
   if (!loading || loading.dataset.mikusRendered === '1') return
 
-  const title = escapeHtml(String(siteTitle || 'CF Server Monitor').trim() || 'CF Server Monitor')
-  const loliUrl = getMikusAssetUrl('loli.gif')
-  const logoUrl = getMikusAssetUrl('miku.png')
   loading.dataset.mikusRendered = '1'
   loading.classList.add('mikus-startup')
-  loading.innerHTML = `
-    <div class="mikus-startup-loading">
-      <img class="mikus-startup-gif" src="${loliUrl}" alt="Loading">
-      <div class="mikus-startup-brand">
-        <img class="mikus-startup-logo" src="${logoUrl}" alt="">
-        <span>${title}</span>
-      </div>
-      <div class="mikus-startup-progress" aria-hidden="true">
-        <div class="mikus-startup-progress-fill"></div>
-      </div>
-      <div class="mikus-startup-status">$ Initializing...</div>
-    </div>
-  `
+
+  const wrapper = createDiv('mikus-startup-loading')
+
+  const gif = document.createElement('img')
+  gif.className = 'mikus-startup-gif'
+  gif.src = getMikusAssetUrl('loli.gif')
+  gif.alt = 'Loading'
+
+  const brand = createDiv('mikus-startup-brand')
+  const logo = document.createElement('img')
+  logo.className = 'mikus-startup-logo'
+  logo.src = getMikusAssetUrl('miku.png')
+  logo.alt = ''
+  const title = document.createElement('span')
+  title.textContent = String(siteTitle || '').trim() || 'CF Server Monitor'
+  brand.append(logo, title)
+
+  const progress = createDiv('mikus-startup-progress')
+  progress.setAttribute('aria-hidden', 'true')
+  progress.append(createDiv('mikus-startup-progress-fill'))
+
+  const status = createDiv('mikus-startup-status')
+  status.textContent = '$ Initializing...'
+
+  wrapper.append(gif, brand, progress, status)
+  loading.replaceChildren(wrapper)
 }
 
 const applyStartupThemeOptions = (config) => {
@@ -227,16 +247,15 @@ const getPrivateAccessState = (results) => {
 }
 
 const showTurnstileError = (title, desc) => {
-  const loading = document.getElementById('loading')
-  if (loading) {
-    loading.innerHTML = `
-      <div class="loading-content">
-        <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
-        <div class="loading-text" style="color: #f85149;">${title}</div>
-        <div style="font-size: 12px; color: #6b7280; margin-top: 12px; max-width: 480px; text-align: center; line-height: 1.6;">${desc}</div>
-      </div>
-    `
-  }
+  renderLoadingContent((content) => {
+    const icon = createDiv('', 'font-size: 48px; margin-bottom: 16px;')
+    icon.textContent = '⚠️'
+    const titleEl = createDiv('loading-text', 'color: #f85149;')
+    titleEl.textContent = title || ''
+    const descEl = createDiv('', 'font-size: 12px; color: #6b7280; margin-top: 12px; max-width: 480px; text-align: center; line-height: 1.6;')
+    descEl.textContent = desc || ''
+    content.append(icon, titleEl, descEl)
+  })
 }
 
 const showTurnstileUnsupported = () => {
@@ -248,45 +267,27 @@ const showTurnstileSiteKeyMismatch = () => {
 }
 
 const renderStartupTurnstile = async (siteKey, apiIndex) => {
-  const loading = document.getElementById('loading')
-  if (loading) {
-    loading.innerHTML = `
-      <div class="loading-content">
-        <div class="loading-spinner"></div>
-        <div class="loading-text">$ Verifying...</div>
-        <div id="turnstile-container" style="margin-top: 20px;"></div>
-      </div>
-    `
-  }
+  renderLoadingContent((content) => {
+    content.append(createDiv('loading-spinner'))
+    const text = createDiv('loading-text')
+    text.textContent = '$ Verifying...'
+    const container = createDiv('', 'margin-top: 20px;')
+    container.id = 'turnstile-container'
+    content.append(text, container)
+  })
 
   try {
     await loadTurnstileScript()
     const verified = await verifyTurnstileByIndex(siteKey, apiIndex)
 
     if (!verified) {
-      if (loading) {
-        loading.innerHTML = `
-          <div class="loading-content">
-            <div style="font-size: 48px; margin-bottom: 16px;">❌</div>
-            <div class="loading-text" style="color: #f85149;">${trans().verificationFailed}</div>
-            <div style="font-size: 12px; color: #6b7280; margin-top: 8px;">${trans().refreshToRetry}</div>
-          </div>
-        `
-      }
+      showTurnstileError(trans().verificationFailed, trans().refreshToRetry)
       return false
     }
     return true
   } catch (e) {
     console.error('Turnstile error:', e)
-    if (loading) {
-      loading.innerHTML = `
-        <div class="loading-content">
-          <div style="font-size: 48px; margin-bottom: 16px;">❌</div>
-          <div class="loading-text" style="color: #f85149;">${trans().verificationError}</div>
-          <div style="font-size: 12px; color: #6b7280; margin-top: 8px;">${trans().refreshToRetry}</div>
-        </div>
-      `
-    }
+    showTurnstileError(trans().verificationError, trans().refreshToRetry)
     return false
   }
 }
