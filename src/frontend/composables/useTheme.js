@@ -38,6 +38,8 @@ const applyTheme = (theme) => {
   if (resolved !== "dark") {
     document.body.classList.add(resolved);
   }
+  // 同步根元素的 color-scheme,让根滚动条/原生表单控件/画布跟随主题
+  document.documentElement.style.colorScheme = resolved;
   themeChangeCallbacks.forEach((cb) => cb(resolved));
 };
 

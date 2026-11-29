@@ -3,9 +3,10 @@
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. Google Fonts Import
+   1. Google Fonts
+   由 index.html 中的 <link rel="preconnect"> + <link rel="stylesheet"> 加载,
+   避免 CSS @import 造成的串行请求链阻塞 CSSOM
    -------------------------------------------------------------------------- */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 /* --------------------------------------------------------------------------
    2. CSS Variables (Design Tokens)
@@ -23,6 +24,9 @@
 }
 
 :root {
+    /* 让浏览器原生 UI(根滚动条/表单控件/画布)跟随主题;JS 会按解析后的主题覆盖 */
+    color-scheme: dark;
+
     /* Background Colors */
     --bg-primary: #0a0e14;
     --bg-secondary: rgba(18, 23, 31, 0.6);
