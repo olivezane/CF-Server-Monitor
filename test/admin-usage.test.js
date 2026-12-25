@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Miniflare } from 'miniflare';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import {
   estimateDurableObjectsBillableRequests,
   handleAdminAPI,
@@ -219,11 +219,11 @@ assert.deepEqual(validOrderDb.batches[0], [
   { sql: 'UPDATE servers SET sort_order = ? WHERE id = ?', params: [1, firstServerId] }
 ]);
 
-const miniflare = new Miniflare({
+const miniflare = new Miniflare(convertV4MiniflareOptions({
   modules: true,
   script: 'export default { fetch() { return new Response("OK"); } }',
   d1Databases: { DB: 'admin-save-order-test' }
-});
+}));
 try {
   const d1 = await miniflare.getD1Database('DB');
   await d1.prepare('CREATE TABLE servers (id TEXT PRIMARY KEY, sort_order INTEGER)').run();

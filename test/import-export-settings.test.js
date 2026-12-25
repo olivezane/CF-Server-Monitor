@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
-import { Miniflare } from 'miniflare';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 
 import { handleAdminAPI } from '../src/handlers/admin.js';
 import { parseServerBackup } from '../src/frontend/utils/backup.js';
@@ -15,7 +15,7 @@ import {
 } from '../src/utils/settings.js';
 
 // 用真实 D1 跑导入导出：字段过滤和 JSON 合并逻辑都在 SQL 里，替身证明不了正确性。
-const miniflare = new Miniflare({
+const miniflare = new Miniflare(convertV4MiniflareOptions({
   modules: true,
   script: 'export default { fetch() { return new Response("OK"); } }',
   d1Databases: {
@@ -23,7 +23,7 @@ const miniflare = new Miniflare({
     SETTINGS_ONLY: 'import-export-settings-only-test',
     ROUND_TRIP: 'import-export-round-trip-test'
   }
-});
+}));
 const db = await miniflare.getD1Database('DB');
 
 // 与 schema.js 的 servers 表保持一致：导入 SQL 直接写全字段，缺列会整条跳过。

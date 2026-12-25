@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Miniflare } from 'miniflare';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { handlePasskeyAction, LOGIN_CHALLENGE_CAPACITY, LOGIN_CHALLENGE_IP_RATE_LIMIT, LOGIN_CHALLENGE_WINDOW_MS } from '../src/handlers/passkey.js';
 
 test('Miniflare D1 enforces the rate limit atomically and restores access in the next window', async () => {
-  const miniflare = new Miniflare({
+  const miniflare = new Miniflare(convertV4MiniflareOptions({
     modules: true,
     script: 'export default { fetch() { return new Response("OK"); } }',
     d1Databases: { DB: 'passkey-rate-d1-test' }
-  });
+  }));
   const oldNow = Date.now;
   let now = 1800000000000;
   try {

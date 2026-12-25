@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
-import { Miniflare } from 'miniflare';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 
 import {
   HISTORY_MAX_PARTITION_ID,
@@ -8,11 +8,11 @@ import {
 } from '../src/database/indexOptimization.js';
 
 // 直接跑生产 SQL：替身实现的分配逻辑无法证明 SERVER_INSERT_SQL 本身正确。
-const miniflare = new Miniflare({
+const miniflare = new Miniflare(convertV4MiniflareOptions({
   modules: true,
   script: 'export default { fetch() { return new Response("OK"); } }',
   d1Databases: { DB: 'server-insert-sql-test' }
-});
+}));
 const db = await miniflare.getD1Database('DB');
 
 await db.prepare(`
